@@ -1,0 +1,13 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata: { name: relix-sidecar, namespace: relix }
+spec:
+  selector: { matchLabels: { app: relix-sidecar } }
+  template:
+    metadata: { labels: { app: relix-sidecar } }
+    spec:
+      containers:
+      - name: sender
+        image: relix/sender:local
+        imagePullPolicy: IfNotPresent
+        args: ["--service","api","--receiver","http://relix-receiver.relix.svc.cluster.local:9001","--interval","1"]

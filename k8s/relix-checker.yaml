@@ -1,0 +1,17 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: relix-checker, namespace: relix }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: relix-checker } }
+  template:
+    metadata: { labels: { app: relix-checker } }
+    spec:
+      containers:
+      - name: checker
+        image: relix/checker:local
+        imagePullPolicy: IfNotPresent
+        env:
+        - { name: RECEIVER_URL, value: "http://relix-receiver.relix.svc.cluster.local:9001" }
+        - { name: PRESENTER_URL, value: "http://relix-presenter.relix.svc.cluster.local:9003" }
+        ports: [{ containerPort: 9002 }]

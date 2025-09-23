@@ -1,0 +1,23 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: relix-presenter, namespace: relix }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: relix-presenter } }
+  template:
+    metadata: { labels: { app: relix-presenter } }
+    spec:
+      containers:
+      - name: presenter
+        image: relix/presenter:local
+        imagePullPolicy: IfNotPresent
+        env:
+        - { name: SLACK_WEBHOOK, value: "" }
+        ports: [{ containerPort: 9003 }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: relix-presenter, namespace: relix }
+spec:
+  selector: { app: relix-presenter }
+  ports: [{ port: 9003, targetPort: 9003 }]
