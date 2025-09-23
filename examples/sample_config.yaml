@@ -1,6 +1,0 @@
-thresholds:
-  cpu_warn: 85
-  latency_warn_ms: 100
-dependencies:
-  - [api, db]
-  - [auth, db]

@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: relix
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: relix-collector
+  namespace: relix
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: relix-collector } }
+  template:
+    metadata: { labels: { app: relix-collector } }
+    spec:
+      containers:
+        - name: collector
+          image: python:3.11
+          command: ["bash","-lc","pip install --no-cache-dir numpy pandas && sleep 3600"]

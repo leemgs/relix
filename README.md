@@ -1,91 +1,65 @@
-# ReLiX Reproducible Artifacts
+# ReLiX Reproduction Package
 
-**ReLiX (Reliable Lightweight eXtensible framework)** — reference implementation to reproduce the paper's experiments:
-- Multi-layer diagnostics (Connectivity / System / Service)
-- Push-based sidecar data collection
-- Dependency-aware fault localization
-- Real-time notifications (Slack) and lightweight dashboard
-- Cloud-native deployment (Kubernetes) and local compose
+This repository provides an **open, end-to-end reproduction** of the ReLiX framework described in the paper.
+It includes source code, Infrastructure-as-Code (IaC) scripts, automated **fault injection**, and **analysis notebooks**.
 
-## Quick Start (Local)
+> Goals: quick start (≤1 hour on a workstation), transparency, and extensibility.
+
+## TL;DR
 
 ```bash
-make setup
-make run
-# send sample metrics from a "sidecar"
-python relix/collector/sender_sidecar.py --service api --interval 1
+# 1) Create and activate a Python env (Python 3.10+ recommended)
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+
+# 2) Run a local demo pipeline with synthetic metrics
+make demo
+
+# 3) (Optional) Spin up a local K8s (kind) cluster and deploy agents
+make cluster
+make deploy
+
+# 4) Inject faults (OOM, DB latency, network partition)
+make faults
+
+# 5) Run prediction + analysis and open the dashboard
+make eval
 ```
 
-Open the dashboard: http://localhost:9003
+## Repo Layout
 
-## With Docker Compose
-```bash
-make compose
-```
-
-## With Kubernetes
-```bash
-make k8s-up
-# port-forward as needed:
-kubectl -n relix port-forward svc/relix-presenter 9003:9003
-```
-
-## Experiments
-
-1) **Fault detection latency**
-```bash
-python scripts/measure_latency.py
-```
-
-2) **Database slowdown**
-```bash
-python scripts/inject_db_slowdown.py
-```
-
-3) **OOM kill**
-```bash
-python scripts/inject_oom_kill.py
-```
-
-4) **Prometheus vs ReLiX (optional)**
-```bash
-python scripts/compare_prometheus.py
-```
-
-## Repository Layout
 ```
 relix/
-  collector/    # sidecar sender + receiver API
-  checker/      # health checker + dependency-aware graph
-  presenter/    # REST API + Slack notifier + web dashboard
-k8s/            # manifests
-scripts/        # fault injections + measurement
-docs/           # figures
-benchmarks/     # example dataset
+├ data/            # Anonymized sample traces & synthetic generators
+├ scripts/         # Fault injection, automation, helpers
+├ notebooks/       # Statistical analysis & plotting
+├ src/             # ReLiX modules
+│  ├ collector/    # Lightweight metrics/data collectors
+│  ├ health/       # Multi-level health checks
+│  ├ predictor/    # LSTM predictor (PyTorch)
+│  ├ presenter/    # Minimal Flask dashboard (dependency graph view)
+│  └ orchestration/# Hooks to K8s (operator-style actions)
+├ docker/          # IaC: kind cluster, K8s manifests
+├ docs/            # Guides & design notes
+├ tests/           # Sanity tests
+├ Makefile
+├ requirements.txt
+└ LICENSE.md
 ```
 
-## Configuration
-See `examples/sample_config.yaml` for thresholds and dependencies.
-Environment variables:
-- `SLACK_WEBHOOK` (optional)
-- `RECEIVER_URL` (checker -> receiver)
-- `PRESENTER_URL` (checker -> presenter)
+## What This Reproduces
 
-## License
-Apache-2.0
-\n## Automated Report
+- **Observe–diagnose–predict–report–heal** loop with a lightweight LSTM predictor.
+- **Dependency-aware** visualization to reduce MTTR (toy UI for demonstration).
+- **Fault injection**: OOM crash, DB bottleneck, network partition, service mesh proxy crash (simulated).
 
-1) Run trials:
-```bash
-python scripts/bench_latency.py --trials 20 --outfile benchmarks/latency_trials.csv
-```
+The implementation focuses on **clarity and reproducibility**. It is modular so you can replace components (e.g., try a TCN/Transformer).
 
-2) Generate report (Markdown + PNG charts):
-```bash
-python scripts/generate_report.py --in benchmarks/latency_trials.csv --outdir reports
-```
+## Quick Notes
 
-Artifacts:
-- `reports/summary.md`
-- `reports/latency_hist.png`
-- `reports/latency_box.png`\n
+- Default demo uses **synthetic metrics** plus local `/proc` readers, so it runs on a laptop.
+- K8s flow uses **kind** to avoid cloud requirements.
+- Fault-injection scripts are **guarded**; they ask for confirmation or run in containerized sandboxes by default.
+
+## Citation
+If you use this package in academic work, please cite the ReLiX paper.
