@@ -26,6 +26,12 @@ sys.path.insert(0, str(ROOT / "src" / "predictor"))
 from data import load_frame  # noqa: E402
 from model import LSTMPredictor  # noqa: E402
 
+# The manuscript's text column is 370.7 pt (5.15 in) wide, so figures are drawn at
+# exactly that width: \includegraphics[width=	extwidth] then reproduces them at
+# scale 1.0 and the 8 pt lettering stays 8 pt in print, which is the lower end of
+# the 8-12 pt range that Springer asks for.
+FIGW = 5.15
+
 plt.rcParams.update({
     "font.family": "DejaVu Sans",
     "font.size": 8,
@@ -66,47 +72,47 @@ def _route(ax, points, color="#1f2b3a"):
 
 
 def fig_architecture(outdir: Path):
-    fig, ax = plt.subplots(figsize=(7.0, 2.75))
+    """Block diagram sized for the 5.15 in text column (labels <= 14 chars)."""
+    fig, ax = plt.subplots(figsize=(FIGW, 2.35))
     ax.set_xlim(0, 10)
     ax.set_ylim(0, 4.0)
     ax.axis("off")
 
-    ax.add_patch(FancyBboxPatch((0.18, 0.30), 7.95, 2.75,
-                                boxstyle="round,pad=0.015,rounding_size=0.04",
+    ax.add_patch(FancyBboxPatch((0.10, 0.35), 6.95, 2.55,
+                                boxstyle="round,pad=0.012,rounding_size=0.04",
                                 fc="#f4f7fb", ec="#8d9bb0", lw=0.7, ls="--"))
-    ax.text(0.32, 2.86, "managed cluster (Kubernetes)", fontsize=6.2, color="#4a5568")
+    ax.text(0.22, 2.97, "managed cluster", fontsize=5.8, color="#4a5568")
 
-    _box(ax, 0.35, 1.92, 1.50, 0.60, "Sidecar\ncollector (push)", fc="#e8f0fe")
-    _box(ax, 0.35, 0.75, 1.50, 0.55, "Fault injector\n(workload driver)", fc="#f1f1f1")
-    _box(ax, 2.15, 1.35, 1.30, 0.80, "Receiver\n(ring buffer)")
+    _box(ax, 0.22, 1.95, 1.55, 0.60, "Collector\n(push)", fc="#e8f0fe")
+    _box(ax, 0.22, 0.72, 1.55, 0.58, "Fault\ninjector", fc="#f1f1f1")
+    _box(ax, 2.00, 1.95, 1.30, 0.60, "Receiver")
 
-    ax.add_patch(FancyBboxPatch((3.80, 1.10), 2.05, 1.55,
+    ax.add_patch(FancyBboxPatch((3.55, 1.05), 1.95, 1.55,
                                 boxstyle="round,pad=0.01,rounding_size=0.03",
                                 fc="#eef7ee", ec="#5d8a63", lw=0.7))
-    ax.text(4.82, 2.73, "health model", ha="center", fontsize=6.4, color="#35603b")
-    _box(ax, 3.92, 2.02, 1.80, 0.30, "L1 connectivity", fc="#ffffff", ec="#5d8a63")
-    _box(ax, 3.92, 1.62, 1.80, 0.30, "L2 system", fc="#ffffff", ec="#5d8a63")
-    _box(ax, 3.92, 1.22, 1.80, 0.30, "L3 service", fc="#ffffff", ec="#5d8a63")
+    ax.text(4.52, 2.68, "health model", ha="center", fontsize=5.8, color="#35603b")
+    _box(ax, 3.66, 1.80, 1.73, 0.26, "L1 connectivity", fc="#ffffff", ec="#5d8a63")
+    _box(ax, 3.66, 1.47, 1.73, 0.26, "L2 system", fc="#ffffff", ec="#5d8a63")
+    _box(ax, 3.66, 1.14, 1.73, 0.26, "L3 service", fc="#ffffff", ec="#5d8a63")
 
-    _box(ax, 6.25, 1.85, 1.60, 0.55, "Dependency-graph\nlocaliser")
-    _box(ax, 6.25, 0.95, 1.60, 0.55, "LSTM early-warning\npredictor", fc="#fff4e6")
+    _box(ax, 5.65, 2.05, 1.55, 0.50, "Localiser")
+    _box(ax, 5.65, 1.25, 1.55, 0.50, "Predictor\n(LSTM)", fc="#fff4e6")
 
-    _box(ax, 8.40, 1.15, 1.35, 1.30, "Presenter\ndashboard\n+ Slack alerts")
-    _box(ax, 8.40, 3.10, 1.35, 0.55, "Orchestrator\nhooks (K8s API)", fc="#f1f1f1")
+    _box(ax, 7.45, 1.35, 1.45, 1.05, "Presenter\n+ alerts")
+    _box(ax, 7.45, 3.05, 1.45, 0.50, "Orchestrator", fc="#f1f1f1")
 
-    _arrow(ax, (1.85, 2.22), (2.13, 1.98))
-    _arrow(ax, (3.45, 1.92), (3.86, 1.95))
-    _route(ax, [(3.30, 1.35), (3.30, 0.52), (6.05, 0.52), (6.23, 1.05)])
-    _arrow(ax, (5.85, 1.62), (6.23, 1.95))
-    _arrow(ax, (7.85, 2.05), (8.38, 1.95))
-    _arrow(ax, (7.85, 1.20), (8.38, 1.45))
-    _arrow(ax, (9.07, 2.45), (9.07, 3.08))
+    _arrow(ax, (1.79, 2.25), (1.98, 2.25))
+    _arrow(ax, (3.32, 2.25), (3.53, 2.20))
+    _route(ax, [(2.65, 1.95), (2.65, 0.55), (5.50, 0.55), (5.65, 1.35)])
+    _arrow(ax, (5.50, 1.55), (5.63, 1.90))
+    _arrow(ax, (7.20, 2.30), (7.43, 2.10))
+    _arrow(ax, (7.20, 1.50), (7.43, 1.70))
+    _arrow(ax, (8.18, 2.40), (8.18, 3.03))
 
-    _route(ax, [(8.38, 3.37), (1.10, 3.37), (1.10, 2.54)])
-    ax.text(4.75, 3.45, "healing action (restart / reschedule)",
-            ha="center", fontsize=6.2, color="#1f2b3a")
+    _route(ax, [(7.43, 3.30), (0.95, 3.30), (0.95, 2.57)])
+    ax.text(4.20, 3.38, "healing action", ha="center", fontsize=5.6, color="#1f2b3a")
 
-    fig.tight_layout(pad=0.15)
+    fig.tight_layout(pad=0.12)
     fig.savefig(outdir / "fig1_architecture.png", bbox_inches="tight")
     plt.close(fig)
 
@@ -138,7 +144,7 @@ def fig_timeline(outdir: Path, results: Path, data_csv: Path, lo=None, hi=None):
     sel = slice(lo, hi)
     t = np.arange(lo, hi)
 
-    fig, axes = plt.subplots(2, 1, figsize=(7.0, 3.5), sharex=True)
+    fig, axes = plt.subplots(2, 1, figsize=(FIGW, 3.1), sharex=True)
     ax = axes[0]
     for col, color, label in (("mem", "#33a02c", "memory utilisation"),
                               ("latency", "#e31a1c", "service latency (ms)")):
@@ -202,7 +208,8 @@ def fig_detection(outdir: Path, results: Path):
     panels = [("f1", "F1 (horizon target)"), ("auroc", "AUROC"),
               ("false_episodes_per_hour", "false alert episodes / h"),
               ("mean_lead_s", "mean early-warning lead (s)")]
-    fig, axes = plt.subplots(1, 4, figsize=(7.0, 2.0))
+    fig, axes = plt.subplots(2, 2, figsize=(FIGW, 3.0))
+    axes = axes.ravel()
     for ax, (key, title) in zip(axes, panels):
         vals = [summary[d][key][0] for d in dets]
         errs = [summary[d][key][1] for d in dets]
@@ -212,7 +219,8 @@ def fig_detection(outdir: Path, results: Path):
         ax.set_xticks(range(len(dets)))
         ax.set_xticklabels(["SB", "EWMA", "LSTM"])
         ax.set_title(title)
-    axes[0].set_ylabel("value")
+    for ax in axes:
+        ax.set_ylabel("value" if ax is axes[0] else "")
     fig.tight_layout(pad=0.3)
     fig.savefig(outdir / "fig3_detection.png", bbox_inches="tight")
     plt.close(fig)
@@ -222,7 +230,7 @@ def fig_localization(outdir: Path, results: Path):
     data = json.loads((results / "localization_summary.json").read_text())["summary"]
     sizes = sorted(data.keys(), key=lambda s: int(s))
     x = np.arange(len(sizes))
-    fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.1))
+    fig, axes = plt.subplots(1, 2, figsize=(FIGW, 1.9))
     for method, color, marker, label in (("all_unhealthy", "#bbbbbb", "s", "all unhealthy"),
                                          ("predecessors", "#a6611a", "o", "one-hop predecessors"),
                                          ("rootmost", "#1f78b4", "^", "rootmost (proposed)")):
@@ -246,7 +254,7 @@ def fig_localization(outdir: Path, results: Path):
 
 def fig_operating_point(outdir: Path, results: Path):
     """Threshold sweep of the predictor and the localiser's noise sensitivity."""
-    fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.3))
+    fig, axes = plt.subplots(1, 2, figsize=(FIGW, 2.1))
     sweep = pd.read_csv(results / "ablation_threshold_sweep.csv")
     g = sweep.groupby("threshold")[["precision", "recall", "f1", "false_episodes_per_hour"]].mean()
     ax = axes[0]
