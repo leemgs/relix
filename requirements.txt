@@ -2,6 +2,7 @@ numpy
 pandas
 scipy
 statsmodels
+scikit-learn
 torch>=2.0.0
 matplotlib
 networkx
@@ -9,6 +10,11 @@ flask
 uvicorn
 pydantic
 fastapi
-kubernetes
 pyyaml
 tqdm
+pytest
+pymupdf
+
+# Optional, only needed for `make cluster` / `make deploy` and for the healing
+# hook in src/orchestration/hooks.py:
+#   kubernetes

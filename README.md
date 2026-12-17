@@ -1,65 +1,65 @@
-# ReLiX Reproduction Package
+# ReLiX — reproducible artifact
 
-This repository provides an **open, end-to-end reproduction** of the ReLiX framework described in the paper.
-It includes source code, Infrastructure-as-Code (IaC) scripts, automated **fault injection**, and **analysis notebooks**.
+**ReLiX** (Reliable Lightweight eXtensible) is a management framework for
+cloud-native services. It couples a push-based sidecar collector, a three-level
+health model (connectivity / system / service), a dependency-aware fault
+localiser and a windowed LSTM early-warning predictor, and it closes the loop
+with an orchestration hook. This repository is the artifact that accompanies
+the paper: the implementation, the fault-injection scripts, the experiment
+drivers, the raw result files, and the scripts that regenerate every table and
+figure.
 
-> Goals: quick start (≤1 hour on a workstation), transparency, and extensibility.
+```
+Sidecar collector ─▶ health model (L1/L2/L3) ─▶ localiser (dependency graph)
+                         │                            │
+                         └─▶ LSTM predictor ──────────┴─▶ presenter / alerts ─▶ healing hook
+```
 
-## TL;DR
+## What is in here
+
+| Path | Content |
+|---|---|
+| `src/collector/` | `/proc` sampler and the deterministic synthetic telemetry generator (fault plans, ramps, labels) |
+| `src/health/` | multi-level health checks and the dependency-aware localiser |
+| `src/predictor/` | windowed LSTM, training/inference CLI, EWMA and static-band baselines |
+| `src/presenter/` | FastAPI dashboard over the latest predictions |
+| `src/orchestration/` | minimal healing hook (pod reschedule) |
+| `scripts/experiments/` | detection, localisation, ablation, sensitivity, overhead, figures |
+| `scripts/faults/` | guarded fault injection (OOM in a capped container, DB latency, partition, mesh-crash no-op) |
+| `docker/k8s/` | deployment sketch (namespace, sidecar collector) |
+| `paper/` | manuscript (Springer Nature class), reference database, reference verifier |
+| `results/` | every number of the paper, as produced by the drivers |
+| `docs/` | reproduction guide and generated figures |
+| `tests/` | 35 unit tests |
+
+## Quick start
 
 ```bash
-# 1) Create and activate a Python env (Python 3.10+ recommended)
-python -m venv .venv && source .venv/bin/activate
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-
-# 2) Run a local demo pipeline with synthetic metrics
-make demo
-
-# 3) (Optional) Spin up a local K8s (kind) cluster and deploy agents
-make cluster
-make deploy
-
-# 4) Inject faults (OOM, DB latency, network partition)
-make faults
-
-# 5) Run prediction + analysis and open the dashboard
-make eval
+make test          # unit tests
+make demo          # synthetic stream -> train -> infer (about a minute)
+make experiments   # every table and figure of the paper (about 10 minutes)
+make paper         # build paper/main.pdf
 ```
 
-## Repo Layout
+See [`docs/REPRODUCE.md`](docs/REPRODUCE.md) for the protocol, the mapping from
+paper artifacts to commands, and the determinism guarantees.
 
-```
-relix/
-├ data/            # Anonymized sample traces & synthetic generators
-├ scripts/         # Fault injection, automation, helpers
-├ notebooks/       # Statistical analysis & plotting
-├ src/             # ReLiX modules
-│  ├ collector/    # Lightweight metrics/data collectors
-│  ├ health/       # Multi-level health checks
-│  ├ predictor/    # LSTM predictor (PyTorch)
-│  ├ presenter/    # Minimal Flask dashboard (dependency graph view)
-│  └ orchestration/# Hooks to K8s (operator-style actions)
-├ docker/          # IaC: kind cluster, K8s manifests
-├ docs/            # Guides & design notes
-├ tests/           # Sanity tests
-├ Makefile
-├ requirements.txt
-└ LICENSE.md
-```
+## Headline results (synthetic benchmark, 5 held-out series, 1 s steps)
 
-## What This Reproduces
+| Detector | F1 | AUROC | false alert episodes/h | mean lead time |
+|---|---|---|---|---|
+| Static bands (artifact default) | 0.695 ± 0.036 | 0.808 ± 0.026 | 3.99 ± 3.37 | 21.1 s |
+| EWMA z-score | 0.313 ± 0.049 | 0.684 ± 0.030 | 6.35 ± 3.76 | 16.3 s |
+| ReLiX LSTM | **0.887 ± 0.011** | **0.975 ± 0.004** | **1.75 ± 1.00** | **26.8 s** |
 
-- **Observe–diagnose–predict–report–heal** loop with a lightweight LSTM predictor.
-- **Dependency-aware** visualization to reduce MTTR (toy UI for demonstration).
-- **Fault injection**: OOM crash, DB bottleneck, network partition, service mesh proxy crash (simulated).
+Dependency-aware localisation at 50 services: hit@1 0.594 with 1.42 candidate
+services, versus 0.247 with 26.3 candidates for one-hop predecessors.
 
-The implementation focuses on **clarity and reproducibility**. It is modular so you can replace components (e.g., try a TCN/Transformer).
+These numbers describe a controlled synthetic workload, not production
+telemetry; the paper states that limitation explicitly.
 
-## Quick Notes
+## Licence
 
-- Default demo uses **synthetic metrics** plus local `/proc` readers, so it runs on a laptop.
-- K8s flow uses **kind** to avoid cloud requirements.
-- Fault-injection scripts are **guarded**; they ask for confirmation or run in containerized sandboxes by default.
-
-## Citation
-If you use this package in academic work, please cite the ReLiX paper.
+Apache-2.0 (`LICENSE.md`).

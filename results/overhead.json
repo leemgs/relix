@@ -1,0 +1,11 @@
+{
+  "collector_sample_us": 93.82832200003577,
+  "generator_samples_per_s": 67854.71865047132,
+  "inference_ms_single_window": 10.535486866668482,
+  "inference_windows_per_s_batch512": 7080.59181322742,
+  "model_params": 43873,
+  "model_size_kb_fp32": 171.37890625,
+  "torch_version": "2.16.0+cpu",
+  "threads": 2,
+  "window": 32
+}

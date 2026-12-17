@@ -1,0 +1,271 @@
+{
+  "protocol": {
+    "train_steps": 12000,
+    "val_steps": 4000,
+    "test_steps": 4000,
+    "train_seed": 101,
+    "val_seed": 102,
+    "test_seeds": [
+      201,
+      202,
+      203,
+      204,
+      205
+    ],
+    "win": 32,
+    "horizon": 30,
+    "epochs": 5,
+    "n_models": 3,
+    "step_seconds": 1.0,
+    "far_budget_per_hour": 1.0,
+    "fault_density_per_1000_steps": 6.0
+  },
+  "tuned": {
+    "static_threshold": {
+      "scale": 1.0500000000000003
+    },
+    "ewma_zscore": {
+      "span": 240,
+      "k": 2.0
+    },
+    "budget_met": {
+      "static_threshold": true,
+      "ewma_zscore": true
+    },
+    "f1_optimal": {
+      "static_threshold": {
+        "params": {
+          "scale": 1.0500000000000003
+        },
+        "val": {
+          "precision": 0.6876731301939059,
+          "recall": 0.7062588904694168,
+          "f1": 0.696842105263158,
+          "auroc": 0.780650231519895,
+          "fpr": 0.1759656652360515,
+          "false_episodes_per_hour": 0.0,
+          "incident_detection_rate": 0.7894736842105263,
+          "mean_lead_s": 22.2,
+          "n_incidents": 19,
+          "positives": 1406,
+          "det_io_stress": 0.0,
+          "det_latency_spike": 1.0,
+          "det_net_partition": 1.0,
+          "det_oom_restart": 1.0,
+          "det_db_slowdown": 1.0,
+          "det_mem_pressure": 1.0
+        }
+      },
+      "ewma_zscore": {
+        "params": {
+          "span": 240,
+          "k": 1.25
+        },
+        "val": {
+          "precision": 0.4866385372714487,
+          "recall": 0.7382645803698435,
+          "f1": 0.5866063859847416,
+          "auroc": 0.739054073479192,
+          "fpr": 0.42723371049551306,
+          "false_episodes_per_hour": 99.77324263038548,
+          "incident_detection_rate": 1.0,
+          "mean_lead_s": 21.36842105263158,
+          "n_incidents": 19,
+          "positives": 1406,
+          "det_io_stress": 1.0,
+          "det_latency_spike": 1.0,
+          "det_net_partition": 1.0,
+          "det_oom_restart": 1.0,
+          "det_db_slowdown": 1.0,
+          "det_mem_pressure": 1.0
+        }
+      }
+    }
+  },
+  "lstm_thresholds": [
+    0.44999999999999996,
+    0.35,
+    0.3
+  ],
+  "lstm_params": 43873,
+  "lstm_size_kb_fp32": 171.37890625,
+  "summary": {
+    "ewma_zscore": {
+      "n_series": 5,
+      "precision": [
+        0.7826255046807524,
+        0.06918473207683459
+      ],
+      "recall": [
+        0.19619092776987515,
+        0.034216023402162433
+      ],
+      "f1": [
+        0.31315630326954774,
+        0.049215108734484425
+      ],
+      "auroc": [
+        0.6840609290508721,
+        0.02948088976237482
+      ],
+      "fpr": [
+        0.027477546858232088,
+        0.007275862138401936
+      ],
+      "false_episodes_per_hour": [
+        6.349206349206349,
+        3.7617127171569558
+      ],
+      "incident_detection_rate": [
+        0.5538011695906432,
+        0.0440580308814909
+      ],
+      "mean_lead_s": [
+        16.296666666666667,
+        3.8852198564989004
+      ],
+      "det_db_slowdown": [
+        0.5416666666666666,
+        0.26352313834736496
+      ],
+      "det_io_stress": [
+        0.15,
+        0.19999999999999998
+      ],
+      "det_latency_spike": [
+        0.7083333333333333,
+        0.23935677693908453
+      ],
+      "det_mem_pressure": [
+        0.5166666666666666,
+        0.34318767136623335
+      ],
+      "det_net_partition": [
+        1.0,
+        0.0
+      ],
+      "det_oom_restart": [
+        0.6533333333333333,
+        0.18451136670797397
+      ]
+    },
+    "lstm": {
+      "n_series": 5,
+      "precision": [
+        0.8478067191252485,
+        0.013813598631946207
+      ],
+      "recall": [
+        0.9313418681839734,
+        0.014349280852293282
+      ],
+      "f1": [
+        0.8873499697314697,
+        0.0109641977485719
+      ],
+      "auroc": [
+        0.9745021387473258,
+        0.0039926576245672
+      ],
+      "fpr": [
+        0.08775704231621266,
+        0.00958279042584034
+      ],
+      "false_episodes_per_hour": [
+        1.7535903250188962,
+        1.0009339596218805
+      ],
+      "incident_detection_rate": [
+        1.0,
+        0.0
+      ],
+      "mean_lead_s": [
+        26.787914230019492,
+        0.6734407838488469
+      ],
+      "det_db_slowdown": [
+        1.0,
+        0.0
+      ],
+      "det_io_stress": [
+        1.0,
+        0.0
+      ],
+      "det_latency_spike": [
+        1.0,
+        0.0
+      ],
+      "det_mem_pressure": [
+        1.0,
+        0.0
+      ],
+      "det_net_partition": [
+        1.0,
+        0.0
+      ],
+      "det_oom_restart": [
+        1.0,
+        0.0
+      ]
+    },
+    "static_threshold": {
+      "n_series": 5,
+      "precision": [
+        0.7178988435220688,
+        0.025746067207736655
+      ],
+      "recall": [
+        0.6793504030346136,
+        0.07900469909234467
+      ],
+      "f1": [
+        0.6946610779653197,
+        0.035479653450250365
+      ],
+      "auroc": [
+        0.8080157388413454,
+        0.026106425278959993
+      ],
+      "fpr": [
+        0.1416143002924705,
+        0.031460647088588124
+      ],
+      "false_episodes_per_hour": [
+        3.9909297052154193,
+        3.3743447143289385
+      ],
+      "incident_detection_rate": [
+        0.7935672514619883,
+        0.08848786114328766
+      ],
+      "mean_lead_s": [
+        21.052184873949578,
+        2.27823142424728
+      ],
+      "det_db_slowdown": [
+        1.0,
+        0.0
+      ],
+      "det_io_stress": [
+        0.0,
+        0.0
+      ],
+      "det_latency_spike": [
+        1.0,
+        0.0
+      ],
+      "det_mem_pressure": [
+        1.0,
+        0.0
+      ],
+      "det_net_partition": [
+        1.0,
+        0.0
+      ],
+      "det_oom_restart": [
+        1.0,
+        0.0
+      ]
+    }
+  }
+}

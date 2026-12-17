@@ -1,0 +1,26 @@
+\abstract{Cloud-native services fail through their dependency graph: one saturated
+component turns into a cascade, and the operator is left with hundreds of
+correlated alarms and a static threshold that fires after the damage has
+started. This paper presents ReLiX, a lightweight management framework that
+turns telemetry into three management answers -- \emph{is the service healthy},
+\emph{where did it start}, and \emph{is it about to break} -- and exposes them
+through a closed observe--diagnose--predict--report--heal loop that follows the
+autonomic manager pattern. ReLiX combines a push-based sidecar collector, a
+three-level health model (connectivity, system, service), a localiser that
+prunes candidate root causes to the rootmost unhealthy services of the
+dependency DAG, and a windowed LSTM that scores the next 30\,s. We evaluate on a
+reproducible synthetic benchmark with six fault classes and five held-out
+series. At a common false-alarm budget the predictor reaches F1 $0.887\pm0.011$
+and AUROC $0.975$ with $1.75$ false alert episodes per hour, against
+$0.695$/$0.808$ for the multi-level band checks and $0.313$/$0.684$ for an EWMA
+detector, and it warns $26.8$\,s ahead on average while detecting every
+incident. Localisation shrinks the candidate set from 15.0 unhealthy services to
+1.42 at 50 services and raises hit@1 from $0.247$ to $0.594$.
+The predictor costs 43{,}873 parameters (171\,kB); collection costs
+94\,$\mu$s per sample. Ablations show that the alarm-rate discipline, not the recurrent
+architecture, carries the benefit, and that localiser accuracy degrades sharply
+as false alarms enter the observation. The artifact -- code, seeds, results and
+figure scripts -- is released for recomputation.}
+
+\keywords{network and systems management, cloud-native reliability, fault
+localisation, anomaly detection, early warning, reproducibility}

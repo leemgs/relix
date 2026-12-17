@@ -1,0 +1,117 @@
+Operating a cloud-native service is a management problem before it is an
+algorithmic one. A request that crosses a dozen microservices depends on the
+health of every one of them, so a single saturated pod, a slow database or a
+dropped network path is observed simultaneously by dozens of components that
+are merely \emph{downstream victims}. The management question is therefore not
+``which metric is red'' but ``which of these alarms is the one I should act on,
+and how long do I have''. Answering it late is expensive: an incident that is
+diagnosed by hand after saturation has already violated the service objective,
+and an alert that arrives without a candidate root cause merely relocates the
+work.
+
+The state of practice answers these questions with separate tools. Metrics are
+scraped into a time-series store and evaluated against static thresholds;
+traces are collected to reconstruct the call graph;
+logs are searched after the fact; and the operator correlates the three by
+hand. Each tool is individually mature, yet the management loop remains open:
+detection fires on the symptom, diagnosis starts afterwards, and remediation is
+manual. Autonomic computing proposed the right shape for this loop two decades
+ago -- monitor, analyse, plan, execute over shared knowledge
+\cite{kephart2003vision,huebscher2008survey} -- and self-adaptive software
+research formalised when and how such a loop should reconfigure a system
+\cite{salehie2009self}. What has changed since is that the managed substrate is
+now a Kubernetes cluster \cite{burns2016borg} whose topology is explicit,
+machine-readable, and changes minute by minute. That makes dependency-aware
+management affordable at the sidecar level in a way it was not when the
+autonomic blueprint was written.
+
+This paper asks what a \emph{lightweight} management framework must contain to
+close that loop for cloud-native services, and measures what each part
+contributes. We do not propose another anomaly detector in isolation. We study
+the joint design: a health model that produces comparable, level-tagged verdicts,
+a localiser that consumes those verdicts and the dependency graph to produce a
+ranked candidate set, and an early-warning predictor that turns the same
+telemetry into a lead time. The three parts share one data path and one
+evaluation protocol, which is what lets us report their interaction -- for
+example, that the localiser's accuracy is governed by the detector's false-alarm
+rate rather than by the graph algorithm alone.
+
+\subsection*{Contributions}
+
+\begin{enumerate}
+\item \textbf{A closed management loop for cloud-native health} (Section~\ref{sec:design}):
+  a five-stage pipeline -- observe, diagnose, predict, report, heal -- mapped
+  explicitly onto the MAPE-K reference model, with push-based sidecar collection
+  so that the monitoring cost does not grow with the number of services in a
+  pull fan-out, and with a healing hook that reaches the orchestrator API.
+\item \textbf{A three-level health model with typed verdicts}
+  (Section~\ref{sec:health}): connectivity, system and service levels produce
+  severity-graded verdicts over the same sample, which is what allows the
+  localiser and the presenter to reason about a service rather than about a
+  metric. The levels are deliberately asymmetric (I/O is recorded but not
+  graded), and we quantify the consequence of that asymmetry rather than
+  hiding it.
+\item \textbf{A dependency-aware localiser with a stated propagation
+  assumption} (Section~\ref{sec:localise}): from the set of unhealthy services we
+  keep only those without an unhealthy ancestor -- the rootmost frontier of the
+  unhealthy region -- and prove that this is computable in $O(V+E)$ per query.
+  On synthetic topologies of 10--50 services it reduces the candidate set from
+  15.0 to 1.42 services at 50 services while more than doubling hit@1
+  (Section~\ref{sec:eval-localisation}).
+\item \textbf{An early-warning predictor evaluated as a management instrument}
+  (Section~\ref{sec:eval-detection}): a 43{,}873-parameter windowed LSTM that
+  scores a 30-step horizon. We report it against the two detectors an operator
+  would otherwise deploy -- the artifact's own band checks and an EWMA
+  z-score detector -- \emph{at a common false-alarm budget}, because a detector
+  that buys recall with alarms is not a management improvement. The predictor
+  reaches F1 $0.887\pm0.011$ with $1.75$ false episodes per hour and $26.8$\,s
+  mean lead time, against $0.695$/$3.99$/h and $0.313$/$6.35$/h for the two
+  baselines.
+\item \textbf{A reproducible benchmark and the negative results it exposes}
+  (Section~\ref{sec:artifact}): a seeded synthetic workload with six fault
+  classes, ramps and ground-truth labels, released with the drivers, result
+  files and figure scripts. The ablations quantify where the benefit comes from
+  (Section~\ref{sec:eval-ablation}): the recurrent architecture is \emph{not}
+  what earns the F1 -- logistic regression on the same window reaches $0.912$ --
+  it is the operating-point discipline that earns the alarm rate; and localiser
+  hit@1 falls from $1.000$ to $0.385$ as spurious alarms enter the observation,
+  which ties the two components together quantitatively.
+\end{enumerate}
+
+\subsection*{Why this journal, and what it moves forward}
+
+\emph{Journal of Network and Systems Management} is read by the community that
+operates and manages networks and services, and its scope explicitly includes
+management-enabling technologies such as deep learning alongside the management
+paradigms (NFV, edge, slicing, in-band telemetry) in which our problem sits. The
+contribution of this paper matches that readership in three specific ways.
+First, it treats the \emph{alarm budget} as a first-class design constraint:
+every detector is tuned on validation data under the same false-alarm ceiling,
+which is how an operations team evaluates a detector, and which changes the
+ranking of the methods compared with a recall-only comparison. Second, it
+measures the \emph{coupling} between the detection and diagnosis stages of a
+management loop -- localisation quality against detector false-alarm rate --
+rather than reporting the two in isolation; that coupling is what a systems
+manager has to reason about when choosing where to invest. Third, it makes the
+evidence itself part of the contribution: a seeded benchmark, published result
+files and a one-command reproduction, so that the community can extend the
+benchmark with its own fault classes instead of comparing numbers that cannot be
+regenerated.
+
+The paper advances the field in a deliberately modest direction. It does not
+claim a new learning algorithm; it shows which management properties survive
+when a practical constraint -- a false-alarm budget, a 171\,kB model, a sidecar
+collector, an imperfect observation of the dependency graph -- is imposed
+together, and it reports where they do not survive. Section~\ref{sec:discussion}
+discusses what that implies for operators and for the next iteration of the
+benchmark, whose main open item is the replacement of the synthetic workload by
+production telemetry.
+
+\subsection*{Paper organisation}
+
+Section~\ref{sec:related} positions the work. Section~\ref{sec:model} fixes the
+system model and states the assumptions. Section~\ref{sec:design} describes the
+framework. Section~\ref{sec:evaluation} reports the evaluation, including
+ablations, sensitivity and error analysis. Section~\ref{sec:discussion}
+discusses implications and limitations, and Section~\ref{sec:conclusion}
+concludes.

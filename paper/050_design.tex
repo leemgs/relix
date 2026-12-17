@@ -1,0 +1,223 @@
+\section{The ReLiX Framework}\label{sec:design}
+
+\subsection{Overview}
+
+Figure~\ref{fig:architecture} shows the five stages of ReLiX and the components
+that implement them. A sidecar collector pushes samples into a receiver that
+keeps a bounded ring buffer. The health model evaluates every admitted sample at
+three levels and publishes typed verdicts. The verdicts feed two consumers: the
+localiser, which combines them with the dependency graph to rank candidate root
+causes, and the predictor, which consumes the raw indicator window and scores
+the next $H$ steps. Both consumers emit to the presenter, which renders the
+dashboard and pushes notifications, and the orchestration hook translates an
+operator-approved action into an orchestrator API call. Table~\ref{tab:mapek}
+maps the stages onto MAPE-K; the mapping is not cosmetic, because it fixes what
+each stage is allowed to assume -- in particular, the analyse stage sees only
+level-tagged verdicts, and the plan stage sees only ranked candidates.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig1_architecture.png}
+  \caption{ReLiX pipeline. Samples are pushed by a sidecar collector; the health
+  model produces level-tagged verdicts, which feed the dependency-graph
+  localiser and, together with the raw indicators, the early-warning predictor.
+  The presenter renders verdicts, candidates and scores; the orchestration hook
+  closes the loop with the cluster API. The dashed region is the managed
+  cluster.}
+  \label{fig:architecture}
+\end{figure}
+
+\begin{table}[t]
+  \caption{Mapping of the ReLiX stages onto the MAPE-K reference model.}
+  \label{tab:mapek}
+  \centering
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{1.8cm}X X@{}}
+    \toprule
+    MAPE-K stage & ReLiX stage & What it consumes & What it produces \\
+    \midrule
+    Monitor & Observe & sidecar samples (push, 1\,Hz) & admitted sample in a bounded ring buffer \\
+    Analyse & Diagnose & sample + thresholds + dependency DAG & three level verdicts, ranked candidate set \\
+    \addlinespace
+    Analyse & Predict & indicator window ($W=32$) & risk score for horizon $H$ \\
+    Plan & Report & verdicts, candidates, scores & dashboard state, operator notification \\
+    Execute & Heal & operator-approved action & orchestrator API call \\
+    Knowledge & -- & thresholds, topology, model bundle & shared by all stages \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Observation: push-based collection}
+
+The collector samples \texttt{/proc/meminfo} and the process and service counters
+of its own pod and pushes a JSON record to the receiver. Two properties matter
+for a management framework. First, the per-sample cost is small and constant in
+the number of services: one measurement costs $94\,\mu$s on the reference host
+(Table~\ref{tab:overhead}), so a sidecar that samples at 1\,Hz spends a
+negligible fraction of a core regardless of how many services the cluster hosts.
+Second, the receiver bounds its memory by a ring buffer, so a stalled consumer
+degrades resolution instead of the manager.
+
+The same interface admits a synthetic source, which is what the benchmark uses:
+\S\ref{sec:benchmark} describes the generator, and it is deliberately part of
+the artifact rather than a hidden test harness.
+
+\subsection{Diagnose (I): the three-level health model}\label{sec:health}
+
+Table~\ref{tab:levels} lists the levels, the signal each one reads, and the
+bands used in the experiments. Two design decisions are worth stating because
+they are visible in the results.
+
+\emph{The levels are asymmetric.} I/O utilisation is recorded as evidence at the
+system level but is not graded, because a high I/O ratio is not by itself a
+fault -- a healthy batch job looks the same as a pathological neighbour. The
+consequence is measurable and we do not hide it: the band detector misses
+\emph{every} I/O-stress incident in our benchmark
+(Table~\ref{tab:per-fault}), while the learned predictor, which sees the raw
+I/O channel, detects all of them. A framework that grades only what it can
+attribute will be blind to what it does not grade; the level design is therefore
+a management decision with a measurable cost.
+
+\emph{Warning and critical bands are separated by a margin.} The critical band
+starts 15\% above the warning threshold for utilisation and at twice the latency
+threshold, so a single noisy sample does not escalate an alert while genuine
+saturation does. This is the artifact's default; the operating point of the band
+detector is subsequently tuned on validation data like every other detector
+(Section~\ref{sec:protocol}).
+
+\begin{table}[t]
+  \caption{Levels of the health model: signal, default bands and escalation.}
+  \label{tab:levels}
+  \centering
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{3.2cm}X@{}}
+    \toprule
+    Level & Signal & Warning / critical & Source of evidence \\
+    \midrule
+    $\ell_1$ connectivity & probe reachability & -- / unreachable & receiver round trip, dependency probe \\
+    $\ell_2$ system & CPU, memory utilisation & 0.80 / 0.92 & sidecar sample \\
+                     & I/O utilisation (recorded, not graded) & -- & sidecar sample \\
+    $\ell_3$ service & probe latency (ms) & 100 / 200 & service probe \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Diagnose (II): dependency-aware localisation}\label{sec:localise}
+
+Algorithm~\ref{alg:rootmost} states the localiser. Its rationale is one
+sentence: a service whose ancestor is also unhealthy need not be the cause,
+because the ancestor alone explains its state; a service whose unhealthy
+ancestors are none is a frontier of the unhealthy region and therefore a
+candidate. The procedure is the one-hop predecessor rule of the original
+scaffold with the transitivity made explicit, plus a ranking.
+
+\begin{algorithm}[t]
+  \caption{Rootmost localisation over a service dependency DAG.}
+  \label{alg:rootmost}
+  \begin{algorithmic}[1]
+    \Require DAG $G=(V,E)$, unhealthy set $U\subseteq V$, severity $\sigma:U\to\{1,2\}$
+    \Ensure ranked candidate list $C$
+    \State $C \gets \{\,u \in U \;:\; \mathrm{anc}(u)\cap U = \emptyset\,\}$ \Comment{frontier of the unhealthy region}
+    \State compute $\delta(u)$ = longest path from $u$ to a sink, for all $u\in V$
+    \State sort $C$ by $\bigl(-\sigma(u), -\delta(u), u\bigr)$ \Comment{critical first, then deepest}
+    \State \Return $C$
+  \end{algorithmic}
+\end{algorithm}
+
+\begin{proposition}\label{prop:complexity}
+Algorithm~\ref{alg:rootmost} answers a localisation query in $O(V+E)$ time
+after the depth map $\delta$ has been computed once per topology, and it uses
+$O(V)$ additional space.
+\end{proposition}
+
+\begin{proof}[Sketch]
+The ancestor sets $\mathrm{anc}(u)$ are obtained from one reverse traversal of
+the DAG -- equivalently, $u\in C$ iff no predecessor of $u$ is in $U$ after the
+unhealthy flag has been propagated along reversed edges -- which is linear. The
+depth map is computed in reverse topological order, also linear, and is cached
+because the topology changes far less often than the telemetry. The sort is
+$O(|C|\log|C|)\subseteq O(V\log V)$, dominated by the linear term for the
+topologies we consider.
+\end{proof}
+
+Two properties of the frontier rule deserve comment. It is \emph{explainable}:
+every candidate comes with the reason it was not pruned (no unhealthy ancestor),
+which is what an operator needs in order to believe the answer. And it is
+\emph{conservative in the right direction}: when the origin itself is missed by
+the observation, its unhealthy descendants become the frontier, so the failure
+mode is a deeper but still related candidate rather than an unrelated one --
+which is why hit@set degrades more slowly than hit@1 in
+Table~\ref{tab:localisation} and why spurious alarms, not missed signals, are the
+dominant error (Section~\ref{sec:eval-sensitivity}).
+
+\subsection{Predict: the early-warning predictor}
+
+The predictor is a single-layer LSTM with a two-layer head, 96 hidden units, and
+43{,}873 parameters ($171$\,kB in float32). Its input is the window of $W=32$
+samples, standardised with statistics fitted on the training split only; its
+output is a logit that a sigmoid maps to the risk score of the $H$-step horizon.
+Training uses Adam \cite{kingma2015adam} on binary cross-entropy over the
+horizon labels, five epochs, three initialisations; the alert threshold is
+chosen on the validation series.
+
+Three properties make this model a management component rather than a modelling
+exercise. It is \emph{cheap}: a single-window call costs $10.5$\,ms including
+framework overhead, and batched inference runs at $7{,}081$ windows/s, i.e.
+$0.14$\,ms per window (Table~\ref{tab:overhead}), so a single host can score a
+cluster in real time. It is \emph{deterministic enough} to be audited: the
+scoring path has no randomness, and the model bundle records window, horizon,
+normaliser, threshold and validation scores. And it is \emph{replaceable}: the
+receiver, the health model and the localiser do not depend on the model's
+internals, which is why the ablation can swap in logistic regression without
+touching the rest of the loop.
+
+\subsection{Report and heal}
+
+The presenter exposes the last $k$ verdicts, the current candidate list and the
+risk score over HTTP and renders them as a single page; alerts are emitted when
+a verdict escalates or when the score crosses its threshold. Healing is
+deliberately narrow in the artifact: \texttt{reschedule\_pod} deletes one pod
+whose controller recreates it. This is the smallest action that demonstrates the
+closed loop, and keeping it small is a safety property, not a limitation: an
+automatic action that is wrong is worse than no action, so the artifact restricts
+itself to the idempotent case and leaves richer remediation to an operator or to
+a dedicated operator/controller.
+
+\subsection{The reproducible artifact}\label{sec:artifact}
+
+Table~\ref{tab:artifact} lists the artifact and the command that regenerates each
+result. The design rule is that no number in this paper is typed by hand: every
+table is read from a JSON or CSV file written by an experiment driver, and every
+figure is drawn by a script from those files. The generator is seeded and
+reproduces a series sample by sample
+(Section~\ref{sec:eval-error}), and \texttt{--t0} fixes the timestamp column so
+that two runs produce byte-identical CSV files.
+
+\begin{table}[t]
+  \caption{Artifact inventory: each row regenerates one artifact of the paper.
+  All commands are run from the repository root; the output column names the
+  file that the figure and table scripts read.}
+  \label{tab:artifact}
+  \centering
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.2cm}X@{}}
+    \toprule
+    Paper artifact & Command $\rightarrow$ output \\
+    \midrule
+    Tables~\ref{tab:detection}, \ref{tab:per-fault}; Fig.~\ref{fig:detection}
+      & \texttt{run\_detection.py} $\rightarrow$ \texttt{detection\_summary.json} \\
+    Table~\ref{tab:localisation}; Fig.~\ref{fig:localisation}
+      & \texttt{run\_localization.py} $\rightarrow$ \texttt{localization\_summary.json} \\
+    Tables~\ref{tab:ablation-horizon}--\ref{tab:ablation-norm}; Fig.~\ref{fig:operating}
+      & \texttt{run\_ablation.py --parts \ldots} $\rightarrow$ \texttt{ablation.json} \\
+    Table~\ref{tab:sensitivity}
+      & \texttt{run\_sensitivity.py} $\rightarrow$ \texttt{localization\_sensitivity.csv} \\
+    Table~\ref{tab:overhead}
+      & \texttt{measure\_overhead.py} $\rightarrow$ \texttt{overhead.json} \\
+    Figs.~\ref{fig:architecture}--\ref{fig:operating}
+      & \texttt{make\_figures.py} $\rightarrow$ \texttt{docs/figs/} \\
+    Reference database
+      & \texttt{paper/tools/verify\_refs.py} $\rightarrow$ \texttt{REFERENCE\_CHECK.md} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}

@@ -1,0 +1,96 @@
+\subsection{Managed element and telemetry}
+
+A managed application is a set of services $V=\{s_1,\dots,s_n\}$. Each service
+$s$ is sampled at a fixed period (one second in this paper) into an indicator
+vector
+\begin{equation}
+  x_s(t) = \bigl(\mathrm{cpu}_s(t), \mathrm{mem}_s(t), \mathrm{io}_s(t),
+  \mathrm{lat}_s(t)\bigr),
+\end{equation}
+where the first three are utilisation ratios in $[0,1]$ and $\mathrm{lat}_s(t)$
+is the service probe latency in milliseconds. Samples are pushed by a collector
+that runs beside the service, so the telemetry of service $s$ is available to
+the manager without a pull fan-out from a central scraper.
+
+The dependency relation is a directed acyclic graph $G=(V,E)$; $(a,b)\in E$
+means that $a$ depends on $b$ (calls it, reads from it, or blocks on it). $G$ is
+assumed to be known to the manager, as it is when the topology is declared in
+the orchestrator's manifests or reconstructed from traces. We write
+$\mathrm{anc}(s)$ for the transitive dependents of $s$ and
+$\mathrm{desc}(s)$ for its transitive dependencies; $s$ is a \emph{root} when
+$\mathrm{anc}(s)=\emptyset$.
+
+\subsection{Three management questions}
+
+The framework must answer, at every sampling instant, three questions of
+increasing difficulty.
+
+\paragraph{Q1: Is the service healthy?}
+A health function assigns a level-tagged verdict to a sample. ReLiX uses three
+levels: $\ell_1$ connectivity (can the collector reach the service and the
+service reach its dependencies), $\ell_2$ system (CPU and memory utilisation),
+and $\ell_3$ service (probe latency). Each level returns a severity in
+$\{0,1,2\}$ (healthy, warning, critical), and the service is \emph{unhealthy}
+when any level is non-zero. The essential design choice is that the levels are
+comparable: they are expressed in the same severity scale, which is what allows
+Q2 to operate on services rather than on metrics.
+
+\paragraph{Q2: Where did it start?}
+Let $U\subseteq V$ be the set of unhealthy services at time $t$, and let
+$s^\star\in V$ be the service in which the fault originated. A \emph{localiser}
+returns a ranked candidate list $C=(c_1,\dots,c_k)$, $C\subseteq U$, and is
+scored by whether $s^\star$ is in $C$ (\emph{hit@set}) and whether
+$c_1=s^\star$ (\emph{hit@1}), together with $|C|$ -- the number of services the
+operator would have to inspect.
+
+\paragraph{Q3: Is it about to break?}
+For a horizon $H>0$ (30 steps in this paper) the predictor estimates
+\begin{equation}
+  \hat{y}(t) = \Pr\bigl[\;\exists\, \tau \in (t, t+H]\;:\; \text{an incident is
+  active at } \tau \;\bigm|\; x(t-W+1),\dots,x(t)\bigr],
+\end{equation}
+where $W$ is the input window (32 steps). The target is the \emph{horizon}
+label, not the instantaneous one: $H=0$ degenerates to concurrent detection and
+is reported as such in the ablation. The operator-facing quantity is the
+\emph{lead time} $\tau_{\text{start}} - \tau_{\text{alert}}$, which is positive
+when the alert precedes the incident window.
+
+\subsection{Observation model and its imperfection}
+
+Q2 is only interesting because the observation is imperfect. We model two error
+sources, both measured in Section~\ref{sec:eval-sensitivity}:
+
+\begin{itemize}
+\item \textbf{Missed signals} ($p_{\text{miss}}$): a genuinely unhealthy
+  service may look healthy in the current sample because of sampling delay,
+  retries, or because its own degradation is masked by a fast upstream timeout.
+\item \textbf{Spurious signals} ($p_{\text{false}}$): a healthy service may look
+  unhealthy because of an unrelated local condition -- the very false alarms
+  that Q3 produces when its threshold is set too low.
+\end{itemize}
+
+This is where the two halves of the framework interact: the predictor's
+false-alarm rate is one of the inputs to the localiser's accuracy, and we
+quantify that dependence rather than treating the stages as independent.
+
+\subsection{Assumptions}
+
+The framework relies on four assumptions, each of which we state with its
+consequence when violated.
+
+\begin{enumerate}
+\item \textbf{Propagation follows the DAG.} A fault at $s^\star$ degrades $s^\star$
+  and its descendants, not its ancestors. Redundant paths and retries break this
+  assumption; the consequence is measured as $p_{\text{miss}}$>0 in
+  Section~\ref{sec:eval-sensitivity}.
+\item \textbf{Indicators are comparable across services.} Utilisation ratios are
+  bounded and latency is expressed in milliseconds on the same probe definition;
+  a service with a different probe semantics needs its own thresholds.
+\item \textbf{Topology is complete.} An edge missing from $G$ makes the
+  corresponding propagation look like an independent fault.
+\item \textbf{Incidents are preceded by observable degradation.} The predictor
+  can only warn about incidents whose ramp is visible in the window; a step
+  change with no precursor is detectable but not predictable. The ablation over
+  $H$ (Table~\ref{tab:ablation-horizon}) makes the cost of longer horizons
+  explicit.
+\end{enumerate}

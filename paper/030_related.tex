@@ -1,0 +1,87 @@
+\subsection{Autonomic and self-adaptive management}
+
+The reference model for a management loop is MAPE-K: a manager monitors the
+managed element, analyses the observations, plans a change, executes it, and
+shares a knowledge base across the four stages \cite{kephart2003vision}. Surveys
+of autonomic computing organised two decades of work around this model and
+around the degree of autonomy a system claims
+\cite{huebscher2008survey}, while self-adaptive software research supplied the
+vocabulary for when reconfiguration is justified and how it is validated
+\cite{salehie2009self}. Self-healing systems in particular were surveyed with an
+emphasis on the detect--diagnose--recover sequence
+\cite{ghosh2007selfhealing}, which is the sequence ReLiX implements. Our
+contribution relative to this line is not conceptual but concrete: we instantiate
+the loop for a Kubernetes-managed substrate, and we measure the stages
+separately and jointly on a shared benchmark, including the cost of each stage.
+
+\subsection{Monitoring and telemetry in cloud-native systems}
+
+Cluster managers expose an explicit service topology and a reconciliation API,
+which is what makes automated remediation practical
+\cite{burns2016borg}. Fault injection as an engineering discipline -- chaos
+engineering -- established that controlled failure experiments are a legitimate
+input to reliability management \cite{basiri2016chaos}, and the fault-injection
+scripts of our artifact follow that practice in a guarded form. The management
+gap we address is not the absence of telemetry but the absence of a \emph{joint}
+interpretation of it: a health verdict, a ranked cause and a lead time produced
+from one data path.
+
+\subsection{Change detection and anomaly scoring}
+
+The statistical core of most production alerting is a control chart. The
+geometric moving average chart \cite{roberts1959control} and the cumulative sum
+procedure \cite{page1954continuous} remain the two canonical detectors for
+shifts in a univariate stream, and anomaly-detection surveys describe the wider
+space of distance-, density- and model-based scoring
+\cite{chandola2009anomaly}. Our EWMA baseline is a direct instantiation of the
+first, tuned on validation data under the same false-alarm budget as the learned
+detector. We keep it in the comparison deliberately: it is cheap, it is what an
+operator would deploy without a machine-learning stack, and the experiment shows
+exactly where it loses -- a persistent shift inflates its own variance estimate,
+which is why the budget-compliant configuration misses half of the incidents
+(Section~\ref{sec:eval-detection}).
+
+\subsection{Learned detection for service telemetry}
+
+Recurrent networks are the standard sequence model for telemetry
+\cite{hochreiter1997long}. Encoder--decoder LSTMs were applied to multi-sensor
+anomaly detection \cite{malhotra2016lstm}, LSTM forecasting with non-parametric
+thresholding to spacecraft telemetry \cite{hundman2018detecting}, and
+autoencoders to high-dimensional sensor streams
+\cite{sakurada2014anomaly}. Log-based diagnosis made the same move on a
+different modality \cite{du2017deeplog}. Streaming detectors based on
+hierarchical temporal memory and on spectral residual scoring were proposed
+explicitly for operational deployment \cite{ahmad2017unsupervised,ren2019time},
+and industrial AIOps reports describe the organisational side of the same
+problem \cite{dang2019aiops}. Our predictor belongs to this family, but we
+evaluate it as a management component: the question we ask is not whether a
+recurrent model can be fitted to the stream, but whether it improves the
+operator's three answers under a fixed alarm budget and at a fixed cost. The
+ablation with logistic regression (Section~\ref{sec:eval-ablation}) is there to
+keep that claim honest.
+
+\subsection{Root-cause localisation}
+
+Localising a fault in a distributed system has been approached from network
+diagnosis, from tracing and from topology. Enterprise diagnosis exploited
+per-flow communication models to name the culprit component
+\cite{kandula2009detailed}; microservice-specific localisation has used service
+dependency graphs, resource metrics and traces jointly
+\cite{wu2020microrca,nedelkoski2019anomaly}. ReLiX takes the smallest useful
+slice of that space: the dependency DAG is assumed known, the observation is the
+set of unhealthy services produced by the health model, and the method is a
+graph-theoretic pruning of that set. This is a deliberate restriction -- it
+keeps the localiser explainable and $O(V+E)$ -- and the experiment quantifies
+what the restriction costs when the observation is noisy
+(Section~\ref{sec:eval-sensitivity}).
+
+\subsection{Positioning}
+
+Three properties distinguish the present work from the lines above. (i) The
+health model, the localiser and the predictor are evaluated as one management
+loop on one benchmark, so their interaction is measured rather than assumed.
+(ii) Every detector is compared at a common false-alarm budget tuned on
+validation data, which we argue is the operating constraint that matters in
+management and which changes the ranking of the methods. (iii) The benchmark,
+the seeds, the result files and the figure scripts are released, and the paper
+reports the negative results of the ablations, not only the favourable ones.

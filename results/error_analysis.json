@@ -1,0 +1,121 @@
+{
+  "lead_steps": {
+    "min": -1.0,
+    "p10": 18.5,
+    "median": 30.0,
+    "mean": 26.78985507246377,
+    "p90": 30.0,
+    "max": 30.0,
+    "n": 276,
+    "late_fraction": 0.0036231884057971015
+  },
+  "lead_note": "positive = raised before the incident window opened",
+  "false_episodes": {
+    "n": 31,
+    "mean_duration": 3.2903225806451615,
+    "mean_max_score": 0.438,
+    "mean_score_over_threshold": 1.217
+  },
+  "ramp_mean_score": 0.8156406338424489,
+  "runs": [
+    {
+      "model": 0,
+      "series": 201
+    },
+    {
+      "model": 0,
+      "series": 202
+    },
+    {
+      "model": 0,
+      "series": 203
+    },
+    {
+      "model": 0,
+      "series": 204
+    },
+    {
+      "model": 0,
+      "series": 205
+    },
+    {
+      "model": 1,
+      "series": 201
+    },
+    {
+      "model": 1,
+      "series": 202
+    },
+    {
+      "model": 1,
+      "series": 203
+    },
+    {
+      "model": 1,
+      "series": 204
+    },
+    {
+      "model": 1,
+      "series": 205
+    },
+    {
+      "model": 2,
+      "series": 201
+    },
+    {
+      "model": 2,
+      "series": 202
+    },
+    {
+      "model": 2,
+      "series": 203
+    },
+    {
+      "model": 2,
+      "series": 204
+    },
+    {
+      "model": 2,
+      "series": 205
+    }
+  ],
+  "score_profile_by_fault": {
+    "io_stress": {
+      "ramp": 0.9560429204320698,
+      "incident": 0.9071029261277433,
+      "quiet": 0.18210603630762706
+    },
+    "db_slowdown": {
+      "ramp": 0.898511754512264,
+      "incident": 0.9535694978390522,
+      "quiet": 0.14015514514935032
+    },
+    "latency_spike": {
+      "ramp": 0.8849100945960907,
+      "incident": 0.9584112487142048,
+      "quiet": 0.13177612842368977
+    },
+    "net_partition": {
+      "ramp": 0.9906840986675687,
+      "incident": 0.9674897336665494,
+      "quiet": 0.24172055815857807
+    },
+    "mem_pressure": {
+      "ramp": 0.4897838648726147,
+      "incident": 0.671887418906195,
+      "quiet": 0.15594820729525624
+    },
+    "oom_restart": {
+      "ramp": 0.7699059762371083,
+      "incident": 0.8502353976749711,
+      "quiet": 0.09748876416176182
+    }
+  },
+  "reproduction": {
+    "checked": true,
+    "identical": true,
+    "content_sha256": "8045bcd54f4dd2e1",
+    "rows": 12000,
+    "seed": 101
+  }
+}

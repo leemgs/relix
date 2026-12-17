@@ -1,0 +1,99 @@
+\section{Discussion and Limitations}\label{sec:discussion}
+
+\subsection{What the three answers cost, and what they buy}
+
+The evaluation can be read as a price list for the three management answers of
+Section~\ref{sec:model}. Answering Q1 (is it healthy) costs a band check and a
+few thresholds; it is nearly free and it is what the artifact's defaults do.
+Answering Q3 (is it about to break) costs $171$\,kB, $0.14$\,ms of inference per
+window and a training pipeline, and it converts the alarm from a symptom
+notification into a warning with roughly half a minute of usable lead time. The
+intermediate answer, Q2 (where did it start), costs the dependency DAG and a
+linear-time traversal, and it converts an alarm list into a ranked candidate
+list an order of magnitude shorter at 50 services (from $15.0$ unhealthy
+services to $1.42$).
+
+For a management framework the interesting part is that these prices are not
+independent. Section~\ref{sec:eval-sensitivity} shows that the value of Q2 is
+governed by the quality of Q3's operating point: a detector that fires on $14\%$
+of healthy samples makes the localiser's candidate set larger and less accurate,
+so an operator who tunes the detector for recall silently pays twice. That is
+the kind of coupling a management framework exists to make visible, and it is
+the reason we report detection and localisation under one protocol rather than
+as two independent studies.
+
+\subsection{Why the recurrent model helps -- and what actually helps}
+
+The ablation in Table~\ref{tab:ablation-norm} refuses the easy story. Logistic
+regression on the same window matches or beats the LSTM on F1 ($0.912$ vs
+$0.898$) and AUROC ($0.986$ vs $0.978$); the recurrence is not what makes
+detection work. What the recurrent model provides is a decision function whose
+operating point can be moved: at comparable F1 its false-alarm rate is $0.45$/h
+against $4.08$/h. In a management context that difference is the whole game,
+because the alarm budget is what an operator actually spends. We therefore
+present ReLiX as a framework whose value comes from the loop -- level-tagged
+verdicts, an alarm-budgeted operating point, a graph-based pruning, and a
+deployment that fits in a sidecar -- and we present the LSTM as a component
+selected for its operating curve, not for its representational superiority.
+
+Two further ablations support the same pragmatic reading. The horizon sweep
+(Table~\ref{tab:ablation-horizon}) shows a knee at $H=30$: lead time is not free,
+and a manager should choose the horizon together with the response time of the
+remediation it enables. The window sweep shows diminishing returns between 32 and
+64 steps, which is the point at which the extra context costs more in latency
+than it earns in accuracy for a one-second sampling period.
+
+\subsection{Negative and uncomfortable results}
+
+We report three results that weaken our own claims, because they are what a
+reader needs in order to judge whether to deploy anything like this.
+
+\emph{The band detector is blind to what it does not grade.} It misses every
+I/O-stress incident, not because its threshold is wrong, but because the level
+model records I/O without grading it. The same structural blindness would appear
+in any health model whose levels are chosen for attribution rather than for
+coverage; the practical remedy is to grade the channel and let the localiser
+explain it, which is a change we did not evaluate.
+
+\emph{The EWMA detector is not a strawman, but our tuning makes it a weak
+one.} Under the alarm budget its precision is the best of the three, and it is
+the cheapest detector to run. Its failure is specific: an adaptive variance
+estimate absorbs exactly the slow ramps that our benchmark uses to make early
+warning possible. On abrupt faults it would look much better, and a benchmark
+that mixes both regimes would produce a different ranking. We did not run that
+mix, and the paper does not claim the ranking is universal.
+
+\emph{Validation-to-test transfer of the alarm budget is imperfect.} Every
+detector exceeded its tuned budget on the held-out series (predictor $1.75$ vs
+$1.0$ episodes/h). The predictor's gap is the smallest, but the phenomenon is
+general and it means that any budgeted operating point must be re-tuned on the
+user's own traffic.
+
+\subsection{Limitations}
+
+The limitations are stated in Section~\ref{sec:threats} and are repeated here as
+research directions rather than caveats. (i) \emph{The benchmark is synthetic};
+replacing the workload with production telemetry, with the same protocol and the
+same released drivers, is the single most valuable next step, and the artifact was
+built for it. (ii) \emph{The topology is assumed known and static};
+reconstructing and ageing the DAG, and measuring the effect of staleness, is the
+natural extension of the localiser. (iii) \emph{The loop is closed only for the
+idempotent action} (pod reschedule); richer remediation needs a policy layer and
+a safety analysis that this paper does not attempt. (iv) \emph{The deployment is
+single-host}; the runtime numbers bound the cost per service but say nothing
+about a cluster under load. (v) \emph{Evaluation is single-author on one
+configuration}; the protocol and the artifact are the mitigation, not the
+experiment.
+
+\subsection{Implications for the management community}
+
+Three implications follow for the community this journal addresses. First, a
+detector comparison without an alarm budget measures willingness to alarm; we
+recommend reporting the budget with every F1. Second, the diagnosis stage should
+be specified together with its upstream debouncing policy, because the
+localiser's accuracy is a function of the detector's per-step noise, not only of
+the graph algorithm. Third, publishing the workload -- even a synthetic one --
+along with the seeds and result files changes the kind of claim a paper can make:
+not ``our method is better'', but ``this protocol, which you can rerun, produces
+this ranking, and here is where it comes from''. That is the standard we would
+like the next iteration of this benchmark to be held to.

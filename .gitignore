@@ -1,1 +1,19 @@
 .env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# LaTeX build artifacts (the PDF is kept, the rest is regenerated)
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.blg
+paper/*.bbl
+paper/b1.log
+paper/b2.log
+paper/b3.log
+paper/bib.log
+paper/main.spl

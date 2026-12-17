@@ -1,0 +1,37 @@
+\section{Conclusion}\label{sec:conclusion}
+
+We presented ReLiX, a lightweight management framework for cloud-native services
+that closes the observe--diagnose--predict--report--heal loop around a small set
+of components: a push-based sidecar collector, a three-level health model, a
+dependency-aware localiser, and a windowed LSTM predictor, all sharing one data
+path and one evaluation protocol.
+
+The contribution is not a new learning algorithm but a measured instance of the
+management loop under the constraints that make it deployable. On a reproducible
+synthetic benchmark with six fault classes and five held-out series, the
+predictor reaches F1 $0.887$ and AUROC $0.975$ with $1.75$ false alert episodes
+per hour, detects every incident, and warns $26.8$\,s ahead on average, against
+F1 $0.695$/$3.99$ episodes per hour for the artifact's own band checks and
+$0.313$/$6.35$ for an EWMA detector tuned under the same alarm budget. The
+rootmost localiser reduces the candidate set from $15.0$ unhealthy services to
+$1.42$ at 50 services and raises hit@1 from $0.247$ to $0.594$; its accuracy is
+shown to depend more on spurious alarms than on missed signals, which ties the
+detection and diagnosis stages together quantitatively. The predictor costs
+$171$\,kB and $0.14$\,ms per window, and the collector costs $94\,\mu$s per
+sample.
+
+The ablations qualify the result in the way a reader should require. The recurrent
+architecture is not what earns the detection quality -- logistic regression on the
+same window is its equal on F1 -- it is the shape of the decision function that
+earns the alarm rate; the horizon buys lead time at a measurable cost in false
+alarms; and normalisation, on this workload, does not improve accuracy. We report
+these as findings rather than as caveats, together with the limit that matters
+most: the benchmark is synthetic, so the numbers establish that the pipeline and
+the protocol work, not that a specific production service will behave the same
+way.
+
+The artifact -- generator, fault-injection scripts, experiment drivers, result
+files and figure scripts -- is released under an open licence together with the
+manuscript, so that the protocol, and not only the conclusions, can be reused.
+Replacing the synthetic workload with production telemetry under the same
+protocol is the next step, and the one we invite the community to take with us.
