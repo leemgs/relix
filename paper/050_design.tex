@@ -52,7 +52,7 @@ level-tagged verdicts, and the plan stage sees only ranked candidates.
 The collector samples \texttt{/proc/meminfo} and the process and service counters
 of its own pod and pushes a JSON record to the receiver. Two properties matter
 for a management framework. First, the per-sample cost is small and constant in
-the number of services: one measurement costs $94\,\mu$s on the reference host
+the number of services: one measurement costs $47\,\mu$s on the reference host
 (Table~\ref{tab:overhead}), so a sidecar that samples at 1\,Hz spends a
 negligible fraction of a core regardless of how many services the cluster hosts.
 Second, the receiver bounds its memory by a ring buffer, so a stalled consumer
@@ -161,10 +161,10 @@ horizon labels, five epochs, three initialisations; the alert threshold is
 chosen on the validation series.
 
 Three properties make this model a management component rather than a modelling
-exercise. It is \emph{cheap}: a single-window call costs $10.5$\,ms including
-framework overhead, and batched inference runs at $7{,}081$ windows/s, i.e.
-$0.14$\,ms per window (Table~\ref{tab:overhead}), so a single host can score a
-cluster in real time. It is \emph{deterministic enough} to be audited: the
+exercise. It is \emph{cheap}: a single-window call costs $0.20$\,ms including framework
+overhead, and batched inference sustains $3.7\times10^{4}$--$5.8\times10^{4}$
+windows/s, i.e. about $0.03$\,ms per window (Table~\ref{tab:overhead}), so one
+core can score tens of thousands of services per second. It is \emph{deterministic enough} to be audited: the
 scoring path has no randomness, and the model bundle records window, horizon,
 normaliser, threshold and validation scores. And it is \emph{replaceable}: the
 receiver, the health model and the localiser do not depend on the model's

@@ -5,8 +5,8 @@
 The evaluation can be read as a price list for the three management answers of
 Section~\ref{sec:model}. Answering Q1 (is it healthy) costs a band check and a
 few thresholds; it is nearly free and it is what the artifact's defaults do.
-Answering Q3 (is it about to break) costs $171$\,kB, $0.14$\,ms of inference per
-window and a training pipeline, and it converts the alarm from a symptom
+Answering Q3 (is it about to break) costs $171$\,kB, $0.03$\,ms of batched inference
+per window and a training pipeline, and it converts the alarm from a symptom
 notification into a warning with roughly half a minute of usable lead time. The
 intermediate answer, Q2 (where did it start), costs the dependency DAG and a
 linear-time traversal, and it converts an alarm list into a ranked candidate

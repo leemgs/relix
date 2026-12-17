@@ -1,11 +1,19 @@
 {
-  "collector_sample_us": 93.82832200003577,
-  "generator_samples_per_s": 67854.71865047132,
-  "inference_ms_single_window": 10.535486866668482,
-  "inference_windows_per_s_batch512": 7080.59181322742,
+  "collector_sample_us": 46.57759849987997,
+  "collector_sample_us_min": 46.454428500055656,
+  "collector_sample_us_max": 48.50052450001385,
+  "generator_samples_per_s": 128643.51230929024,
+  "inference_ms_single_window": 0.1971831333321461,
+  "inference_ms_single_window_min": 0.19589016665122472,
+  "inference_ms_single_window_max": 0.21905916667795586,
+  "inference_windows_per_s_batch512": 56776.00305372483,
+  "inference_windows_per_s_batch512_min": 37461.740003103965,
+  "inference_windows_per_s_batch512_max": 57591.23058418642,
   "model_params": 43873,
   "model_size_kb_fp32": 171.37890625,
   "torch_version": "2.16.0+cpu",
   "threads": 2,
+  "omp_num_threads_env": "2",
+  "trials": 7,
   "window": 32
 }

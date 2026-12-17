@@ -375,17 +375,26 @@ chooses a model for its operating curve, not for its F1.
 \subsection{Runtime cost}\label{sec:eval-overhead}
 
 Table~\ref{tab:overhead} reports the cost of each stage on the reference host
-(2 CPU threads). The collector costs $94\,\mu$s per sample, so a 1\,Hz sidecar
-uses $0.01\%$ of a core per service; the model is $171$\,kB; a single-window
-prediction call costs $10.5$\,ms including Python and framework overhead, and
-batched inference reaches $7{,}081$ windows/s. A manager that scores one window
-per service per second therefore needs one core per $\sim$7{,}000 services, and
-that number is the relevant one for capacity planning, not the single-call
-latency.
+(2 CPU threads). The collector costs $47\,\mu$s per sample, so a 1\,Hz sidecar
+uses $0.005\%$ of a core per service; the model is $171$\,kB; a single-window
+prediction call costs $0.20$\,ms including Python and framework overhead, and
+batched inference sustains $3.7\times10^{4}$--$5.8\times10^{4}$ windows/s. A
+manager that scores one window per service per second therefore needs one core
+per $\sim$37{,}000 services, and that number is the one relevant to capacity
+planning, not the single-call latency.
+
+Every figure in the table is the median over seven timed blocks, with the
+per-block minimum and maximum reported, on an otherwise idle host. We state the
+method because a single timed block is not trustworthy here: an earlier version
+of the measurement, taken while a training run was still winding down, produced a
+single-window latency forty times larger ($10.5$\,ms) and a batch throughput
+eight times smaller. The lesson is not specific to this artifact -- any cost
+number for a manager must state how contention was excluded -- but the effect is
+large enough that we prefer to report the range than a single figure.
 
 \begin{table}[t]
   \caption{Runtime cost on the reference host (Python 3.12, torch 2.16 CPU,
-  2 threads).}
+  2 threads, idle host; median and per-block range over seven timed blocks).}
   \label{tab:overhead}
   \centering
   \small
@@ -393,10 +402,13 @@ latency.
     \toprule
     Quantity & Value \\
     \midrule
-    Collector sample (\texttt{/proc} read + parse) & $93.8\,\mu$s \\
-    Synthetic stream generation & $67{,}855$ samples/s \\
-    Predictor, single-window call & $10.5$\,ms \\
-    Predictor, batched (512 windows) & $7{,}081$ windows/s ($0.14$\,ms/window) \\
+    Collector sample (\texttt{/proc} read + parse)
+      & $46.6\,\mu$s ($46.5$--$48.5$) \\
+    Synthetic stream generation & $1.3\times10^{5}$ samples/s \\
+    Predictor, single-window call
+      & $0.197$\,ms ($0.196$--$0.219$) \\
+    Predictor, batched (512 windows)
+      & $3.7\times10^{4}$--$5.8\times10^{4}$ windows/s \\
     Predictor size & $43{,}873$ parameters, $171$\,kB (float32) \\
     \bottomrule
   \end{tabular}
