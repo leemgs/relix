@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/repo-logo.svg" alt="relix logo" width="100%">
+</p>
+
 # ReLiX — reproducible artifact
 
 **ReLiX** (Reliable Lightweight eXtensible) is a management framework for
