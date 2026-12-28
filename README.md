@@ -30,22 +30,52 @@ Sidecar collector ─▶ health model (L1/L2/L3) ─▶ localiser (dependency gr
 | `src/orchestration/` | minimal healing hook (pod reschedule) |
 | `scripts/experiments/` | detection, localisation, ablation, sensitivity, overhead, figures |
 | `scripts/faults/` | guarded fault injection (OOM in a capped container, DB latency, partition, mesh-crash no-op) |
-| `docker/k8s/` | deployment sketch (namespace, sidecar collector) |
-| `paper/` | manuscript (Springer Nature class), reference database, reference verifier |
-| `results/` | every number of the paper, as produced by the drivers |
+| `docker/k8s/`, `docker/kind_up.sh` | deployment sketch (namespace, sidecar collector) and a local kind cluster helper |
+| `notebooks/analysis_entrypoint.py` | precision/recall/F1 and a score plot for the demo predictions (`make eval`) |
+| `data/` | trace schema (`data/README.md`) and the train/validation/test series under `data/traces/exp/` |
+| `paper/` | manuscript (Springer Nature `sn-jnl` class), reference database, `tools/verify_refs.py` (Crossref check) and `tools/check_layout.py` (PDF margins) |
+| `results/` | every number of the paper, as produced by the drivers, plus the trained LSTM checkpoints (`results/models/`) |
 | `docs/` | reproduction guide and generated figures |
 | `tests/` | 35 unit tests |
 
+## Requirements
+
+- Python 3 (reference run: Python 3.12, CPU-only torch, `OMP_NUM_THREADS=2`)
+- `requirements.txt`: numpy, pandas, scipy, statsmodels, scikit-learn, torch ≥ 2.0,
+  matplotlib, networkx, flask, uvicorn, pydantic, fastapi, pyyaml, tqdm, pytest, pymupdf
+- Optional: `kubernetes` (healing hook, `make cluster` / `make deploy`), Docker
+  (`scripts/faults/oom.sh`), `kind` and `kubectl`, a TeX installation with
+  `pdflatex`/`bibtex` for `make paper` (the Makefile also adds `~/.TinyTeX/bin/x86_64-linux` to `PATH`)
+
 ## Quick start
 
+The Makefile runs everything with `.venv/bin/python`, so create the environment first.
+
 ```bash
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+make setup         # python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 make test          # unit tests
 make demo          # synthetic stream -> train -> infer (about a minute)
+make eval          # precision/recall/F1 on the demo predictions + one figure
 make experiments   # every table and figure of the paper (about 10 minutes)
 make paper         # build paper/main.pdf
+make help          # list every target
 ```
+
+Other targets: `experiments-detection`, `experiments-localization`,
+`experiments-ablation`, `experiments-sensitivity`, `experiments-overhead` and
+`figures` (the parts of `make experiments`); `layout` (PDF margin check);
+`references` (re-verifies the bibliography against Crossref, needs network access,
+rewrites `paper/reference-data.bib`); `faults` (guarded fault-injection scripts);
+`cluster` / `deploy` (optional Kubernetes sketch); `clean`.
+
+After `make demo`, `.venv/bin/python src/presenter/dashboard.py` serves the
+latest predictions at http://127.0.0.1:8000.
+
+## Tests
+
+`make test` (or `python -m pytest tests -q`) runs 35 unit tests for the generator,
+health checks, localiser, predictor and imports; the predictor and localiser tests
+need torch and networkx.
 
 See [`docs/REPRODUCE.md`](docs/REPRODUCE.md) for the protocol, the mapping from
 paper artifacts to commands, and the determinism guarantees.
