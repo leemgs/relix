@@ -36,7 +36,7 @@ Sidecar collector ─▶ health model (L1/L2/L3) ─▶ localiser (dependency gr
 | `paper/` | manuscript (Springer Nature `sn-jnl` class), reference database, `tools/verify_refs.py` (Crossref check) and `tools/check_layout.py` (PDF margins) |
 | `results/` | every number of the paper, as produced by the drivers, plus the trained LSTM checkpoints (`results/models/`) |
 | `docs/` | reproduction guide and generated figures |
-| `tests/` | 35 unit tests |
+| `tests/` | 38 unit tests |
 
 ## Requirements
 
@@ -69,12 +69,14 @@ rewrites `paper/reference-data.bib`); `faults` (guarded fault-injection scripts)
 `cluster` / `deploy` (optional Kubernetes sketch); `clean`.
 
 After `make demo`, `.venv/bin/python src/presenter/dashboard.py` serves the
-latest predictions at http://127.0.0.1:8000.
+latest predictions at http://127.0.0.1:8000. The dashboard locates the demo
+CSV relative to the repository and reports unreadable or malformed predictions
+as unavailable (HTTP 503) instead of displaying an empty result.
 
 ## Tests
 
-`make test` (or `python -m pytest tests -q`) runs 35 unit tests for the generator,
-health checks, localiser, predictor and imports; the predictor and localiser tests
+`make test` (or `python -m pytest tests -q`) runs 38 unit tests for the generator,
+health checks, localiser, predictor, dashboard and imports; the predictor and localiser tests
 need torch and networkx.
 
 See [`docs/REPRODUCE.md`](docs/REPRODUCE.md) for the protocol, the mapping from
