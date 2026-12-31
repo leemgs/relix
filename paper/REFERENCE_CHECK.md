@@ -1,6 +1,7 @@
 # Reference verification report
 
 - entries in `reference-data.bib`: **21**
+- compared fields: title, every author (given and family name, in order), venue, year, volume, issue, pages, DOI
 - checked against: Crossref REST API (DOI lookup, then title search); DataCite for arXiv DOIs
 - not found: **0**
 - entries with corrected fields: **0**

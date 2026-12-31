@@ -24,6 +24,7 @@ import json
 import re
 import sys
 import time
+import unicodedata
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -53,6 +54,65 @@ def latex_safe(text):
 
 def norm(text):
     return re.sub(r"[^a-z0-9]+", " ", (text or "").lower()).strip()
+
+
+def norm_name(text):
+    """Lower-case ASCII name text with LaTeX accents and braces removed."""
+    text = re.sub(r'\\["\'`^~=.]\{?([A-Za-z])\}?', r"\1", text or "")
+    text = text.replace("\\&", "&")
+    text = "".join(c for c in text if c not in "{}\\")
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c))
+    return re.sub(r"[^a-z]+", " ", text.lower()).strip()
+
+
+def tokens_match(a, b):
+    """Two name tokens agree when equal, or one is the initial of the other."""
+    if a == b:
+        return True
+    if len(a) == 1 and b.startswith(a):
+        return True
+    if len(b) == 1 and a.startswith(b):
+        return True
+    return False
+
+
+def person_match(bib_author, meta_author):
+    """Compare one author given as ``Family, Given`` with ``(family, given)``.
+
+    Either side may abbreviate given names to initials (Crossref often does),
+    and Crossref occasionally folds a given name into the family name
+    (``Raghav Rao, H.`` for ``Rao, H. Raghav``), so the comparison runs over
+    the combined token set of family and given names: every token on either
+    side must have a matching token (equal or initial) on the other side.
+    """
+    family, meta_given = meta_author
+    b_tokens = norm_name(bib_author).split()
+    m_tokens = norm_name(f"{family} {meta_given}").split()
+    if not b_tokens or not m_tokens:
+        return False
+    if not all(any(tokens_match(t, u) for u in m_tokens) for t in b_tokens):
+        return False
+    if not all(any(tokens_match(u, t) for t in b_tokens) for u in m_tokens):
+        return False
+    return True
+
+
+def split_bib_authors(field):
+    return [a.strip() for a in (field or "").split(" and ") if a.strip()]
+
+
+def brace_balanced(text):
+    """True when ``text`` has no unbalanced braces (for stripping title braces)."""
+    depth = 0
+    for ch in text:
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth < 0:
+                return False
+    return depth == 0
 
 
 def sim(a, b):
@@ -184,23 +244,32 @@ def bib_from_meta(key, meta, kind_hint, existing=None):
     kind = "article" if meta["type"] in ("journal-article", "article") else kind_hint
     authors = " and ".join(
         f"{family}, {given}" if given else family for family, given in meta["authors"])
+    bib_authors = split_bib_authors(existing.get("author", ""))
     old = existing.get("author", "")
     if old and authors:
-        old_first = old.split(" and ")[0].split(",")[0]
-        if meta["authors"] and sim(old_first, meta["authors"][0][0]) >= 0.85 \
-                and old.count(" and ") + 1 == len(meta["authors"]):
+        if len(bib_authors) == len(meta["authors"]) and all(
+                person_match(b, m) for b, m in zip(bib_authors, meta["authors"])):
             authors = old
+    old_title = existing.get("title", "").strip()
+    while old_title.startswith("{") and old_title.endswith("}") and brace_balanced(old_title[1:-1]):
+        old_title = old_title[1:-1].strip()
     title = latex_safe(meta["title"])
-    if existing.get("title") and sim(existing["title"], meta["title"]) >= 0.95:
-        title = existing["title"]
+    if old_title and sim(old_title, meta["title"]) >= 0.95:
+        title = old_title
     lines = [f"@{kind}{{{key},"]
     if authors:
         lines.append(f"  author    = {{{authors}}},")
     lines.append(f"  title     = {{{{{title}}}}},")
+    # arXiv / DataCite deposits carry no container title; keep the venue that
+    # is already in the entry (e.g. the workshop or conference the preprint
+    # was accepted at) instead of overwriting it with an empty booktitle.
+    venue = latex_safe(meta["venue"])
+    if not venue:
+        venue = existing.get("journal" if kind == "article" else "booktitle", "")
     if kind == "article":
-        lines.append(f"  journal   = {{{latex_safe(meta['venue'])}}},")
+        lines.append(f"  journal   = {{{venue}}},")
     else:
-        lines.append(f"  booktitle = {{{latex_safe(meta['venue'])}}},")
+        lines.append(f"  booktitle = {{{venue}}},")
     for label, field in (("volume", "volume"), ("number", "issue"), ("pages", "pages")):
         if meta[field]:
             pages = meta[field].replace("–", "-")
@@ -216,12 +285,13 @@ def compare(entry, meta):
     diffs = []
     if "title" in f and sim(f["title"], meta["title"]) < 0.95:
         diffs.append(("title", f["title"], meta["title"]))
-    bib_first = norm(f.get("author", "").split(" and ")[0].split(",")[0])
-    if meta["authors"] and bib_first and sim(bib_first, meta["authors"][0][0]) < 0.85:
-        diffs.append(("first author", f.get("author", ""), meta["authors"][0][0]))
-    bib_n = f.get("author", "").count(" and ") + 1 if f.get("author") else 0
-    if meta["authors"] and bib_n and bib_n != len(meta["authors"]):
-        diffs.append(("author count", str(bib_n), str(len(meta["authors"]))))
+    bib_authors = split_bib_authors(f.get("author", ""))
+    if meta["authors"]:
+        if len(bib_authors) != len(meta["authors"]):
+            diffs.append(("author count", str(len(bib_authors)), str(len(meta["authors"]))))
+        for i, (b, m) in enumerate(zip(bib_authors, meta["authors"])):
+            if not person_match(b, m):
+                diffs.append((f"author[{i + 1}]", b, f"{m[0]}, {m[1]}" if m[1] else m[0]))
     venue_field = "journal" if entry["kind"] == "article" else "booktitle"
     if f.get(venue_field) and meta["venue"] and sim(f[venue_field], meta["venue"]) < 0.85:
         diffs.append(("venue", f[venue_field], meta["venue"]))
@@ -287,7 +357,7 @@ def main():
         for entry in entries:
             if entry["key"] in fixes:
                 out.append(text[last:entry["span"][0]])
-                out.append(fixes[entry["key"]] + "\n")
+                out.append(fixes[entry["key"]])
                 last = entry["span"][1]
         out.append(text[last:])
         BIB.write_text("".join(out))
@@ -295,6 +365,8 @@ def main():
 
     lines = ["# Reference verification report", "",
              f"- entries in `reference-data.bib`: **{len(entries)}**",
+             f"- compared fields: title, every author (given and family name, in order), "
+             f"venue, year, volume, issue, pages, DOI",
              f"- checked against: Crossref REST API (DOI lookup, then title search); "
              f"DataCite for arXiv DOIs",
              f"- not found: **{len(failures)}**",
