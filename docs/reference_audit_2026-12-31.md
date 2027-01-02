@@ -1,5 +1,51 @@
 # ReLiX reference audit — 2026-12-31 (live, 100% of references)
 
+> **What this page gives you:** the 2026-12-31 live check of all **21 references** of the ReLiX manuscript — 21/21 real, 0 retracted, 5 entries corrected, the `verify_refs.py` defects that had let two wrong names through, and the per-reference table.
+
+## At a glance
+
+| Item | Value | Source |
+|---|---:|---|
+| Bibliography entries | **21** (11 `@article` · 10 `@inproceedings`) | §1 |
+| Live-verified · fabricated · retracted | **21 / 21** ✅ · 0 · 0 | §1 |
+| Entries corrected | **5** — 2 author given names · 1 name particle · 2 missing venues | §1 · §3.1 |
+| DOIs added | 0 (all 21 already had a DOI; all resolve via doi.org HTTP 302) | §1 |
+| Tool defects fixed in `paper/tools/verify_refs.py` | **4** (+ report header) | §3.2 |
+| PDF rebuild | **25 → 25 pages** · 0 errors · 0 undefined · layout PASS | §1 |
+
+```mermaid
+pie showData
+  title "21 references by DOI registry (primary source)"
+  "Crossref" : 19
+  "DataCite, arXiv DOI" : 2
+```
+
+OpenAlex was used as an independent second pass on all 21 entries (§2).
+
+### The five corrections
+
+| Bib key | Kind | Status in §4 |
+|---|---|---|
+| `ahmad2017unsupervised` | wrong given name | verified; author given name fixed |
+| `ren2019time` | wrong given name | verified; author given name fixed |
+| `basiri2016chaos` | particle "de" dropped when rendered | verified; author particle rendering fixed |
+| `malhotra2016lstm` | empty venue | verified; venue added |
+| `kingma2015adam` | empty venue | verified; venue added |
+
+### Why the earlier check missed two names (§3.2, §5)
+
+```mermaid
+flowchart LR
+  OLD["Old verify_refs.py<br/>first-author family only"] --> PASS["'Agha, Zurkhif' and 'Zhang, Qiao'<br/>passed as match"]
+  PASS --> AUD["Live audit 2026-12-31<br/>Crossref + OpenAlex + S2"]
+  AUD --> FIX["Bib fixed: Zuha, Qi"]
+  AUD --> TOOL["Tool fixed: every author compared<br/>--fix idempotent"]
+  TOOL --> RE["Re-run: 21 entries<br/>0 not found · 0 corrected"]
+```
+
+---
+
+
 **Paper**: ReLiX — "ReLiX: Reliability Forecasting in Continuous Integration Pipelines under Resource Constraints" manuscript for *Journal of Network and Systems Management* (Springer), `paper/main.tex` (project folder `paper-00-04-relix-jnsm-journal`).
 **Repository**: `leemgs/relix`, branch `main` (pre-audit HEAD `d795f6ab1ce4ab85aba74813cd6e4128b95d8cba`).
 **Bibliography audited**: `paper/reference-data.bib` — the only bibliography used by `paper/main.tex` (`\bibliography{reference-data}`); no `\bibitem` lists or appendix references exist in the repository.
@@ -71,6 +117,8 @@ No other bibliographic field was changed: all 21 titles, all other author names,
 
 Every row was verified live on 2026-12-31. "verified (exact)" = title, all authors, year, venue, volume/issue/pages and DOI match the publisher record (Crossref) and the independent OpenAlex record; `is_retracted = false`; DOI resolves via `doi.org`.
 
+<details><summary>Show all 21 rows (type, venue, verification source and ID, link, status)</summary>
+
 | # | Bib key | Type | Venue / booktitle, vol(issue), pages (year) | Verification source & ID | Link | Status |
 |---|---|---|---|---|---|---|
 | 1 | `kephart2003vision` | article | Computer 36(1), 41-50 (2003) | Crossref `10.1109/mc.2003.1160055` + OpenAlex `W1990911977` | https://doi.org/10.1109/mc.2003.1160055 | verified (exact) |
@@ -94,6 +142,8 @@ Every row was verified live on 2026-12-31. "verified (exact)" = title, all autho
 | 19 | `kingma2015adam` | inproceedings | 3rd International Conference on Learning Representations (ICLR 2015) (arXiv:1412.6980) (2015) | DataCite `10.48550/arXiv.1412.6980` + arXiv API `1412.6980` + OpenAlex `W1522301498` + UvA DARE | https://doi.org/10.48550/arXiv.1412.6980 | verified; venue added |
 | 20 | `dang2019aiops` | inproceedings | 2019 IEEE/ACM 41st International Conference on Software Engineering: Companion Proceedings (ICSE-Companion), 4-5 (2019) | Crossref `10.1109/icse-companion.2019.00023` + OpenAlex `W2944703101` | https://doi.org/10.1109/icse-companion.2019.00023 | verified (exact) |
 | 21 | `nedelkoski2019anomaly` | inproceedings | 2019 19th IEEE/ACM International Symposium on Cluster, Cloud and Grid Computing (CCGRID), 241-250 (2019) | Crossref `10.1109/ccgrid.2019.00038` + OpenAlex `W2955169411` | https://doi.org/10.1109/ccgrid.2019.00038 | verified (exact) |
+
+</details>
 
 ## 5. Notes, conflicts and author-decision items
 

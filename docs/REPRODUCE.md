@@ -1,5 +1,37 @@
 # Reproducing the paper
 
+> **What this page gives you:** the exact commands, runtimes and output files that regenerate every table and figure of the ReLiX paper from synthetic telemetry with fixed seeds — plus the evaluation protocol and the determinism guarantees.
+
+## At a glance
+
+| Item | Value | Source (this page) |
+|---|---|---|
+| Data | synthetic telemetry only, fixed seeds | intro · §5 |
+| Quick demo | `make demo` + `make eval` · ≤ 1 minute | §2 |
+| Full suite | `make experiments` · 6 drivers · about 11 min on 2 threads (산출: sum of §3 runtimes) | §3 table |
+| Paper artifacts covered | Tables 3–10 · Figs. 1–5 | §3 table |
+| Protocol | train seed 101 (12,000 steps) · validation seed 102 (4,000) · test seeds 201–205 (4,000 each) | §4 |
+| Operating point | chosen on validation under a false-alarm budget of 1 episode/hour | §4 |
+| Reference run | Python 3.12.16 · torch 2.16.0+cpu · 2 threads · 4 GB RAM | §1 |
+
+> [!NOTE]
+> §1 says the test suite has **35 tests**; the root [`README.md`](../README.md) says **38 unit tests**, and `tests/` currently defines 38 `test_` functions (산출: count of `def test` in `tests/*.py`). Expect 38 when you run `pytest`.
+
+### Runtime per driver (§3 table, 2 threads)
+
+```mermaid
+xychart-beta
+  title "Approximate runtime per experiment driver, seconds"
+  x-axis [ "ablation", "detection", "localization", "sensitivity", "overhead", "figures" ]
+  y-axis "seconds" 0 --> 400
+  bar [360, 180, 60, 60, 10, 10]
+```
+
+Values are the "~" runtimes of the §3 table converted to seconds (산출): ~6 min, ~3 min, ~1 min, ~1 min, ~10 s, ~10 s — about 11 minutes in total, in line with the root README's "about 10 minutes".
+
+---
+
+
 Every number in the paper is produced by the code in this repository, on
 synthetic telemetry, with a fixed seed. Nothing is typed in by hand: the tables
 and figures are read from the JSON/CSV files that the experiment drivers write.
