@@ -32,6 +32,11 @@ OpenAlex was used as an independent second pass on all 21 entries (§2).
 | `malhotra2016lstm` | empty venue | verified; venue added |
 | `kingma2015adam` | empty venue | verified; venue added |
 
+
+![Donut: 5 of 21 references corrected — 2 author given names, 1 name particle, 2 missing venues](figures/refaudit_corrections.svg)
+
+<sub>Counts from the table above and §1.</sub>
+
 ### Why the earlier check missed two names (§3.2, §5)
 
 ```mermaid

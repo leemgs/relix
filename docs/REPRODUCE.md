@@ -19,6 +19,13 @@
 
 ### Runtime per driver (§3 table, 2 threads)
 
+![Horizontal bars: run_ablation 360 s, run_detection 180 s, run_localization 60 s, run_sensitivity 60 s, measure_overhead 10 s, make_figures 10 s](figures/runtime_drivers.svg)
+
+<sub>Approximate "~" runtimes of the §3 table in seconds (산출). Result charts generated from the outputs are in <a href="README.md">the docs hub</a>.</sub>
+
+
+<details><summary>Same runtimes as a Mermaid chart</summary>
+
 ```mermaid
 xychart-beta
   title "Approximate runtime per experiment driver, seconds"
@@ -26,6 +33,8 @@ xychart-beta
   y-axis "seconds" 0 --> 400
   bar [360, 180, 60, 60, 10, 10]
 ```
+
+</details>
 
 Values are the "~" runtimes of the §3 table converted to seconds (산출): ~6 min, ~3 min, ~1 min, ~1 min, ~10 s, ~10 s — about 11 minutes in total, in line with the root README's "about 10 minutes".
 
