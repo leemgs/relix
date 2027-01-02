@@ -14,6 +14,10 @@ import svgchart as S
 from svgchart import _wrap, _fmt, E, PAL
 
 
+def _tw(s, px=11):
+    return sum(px * (1.0 if ord(c) > 0x2e80 else 0.62 if c.isupper() or c.isdigit() else 0.56) for c in s)
+
+
 def limit_bars(title, labels, values, limit, limit_label, unit='', source=None, w=720, h=320, colors=None):
     """Vertical bars plus a dashed reference line (e.g. a word limit)."""
     n = len(values); top, bot, left = 56, 60, 40; ph = h - top - bot
@@ -25,9 +29,10 @@ def limit_bars(title, labels, values, limit, limit_label, unit='', source=None, 
         out.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{bw*0.7:.1f}" height="{top+ph-y:.1f}" rx="4" fill="{c}"><title>{E(str(lab))}: {_fmt(v)}{E(unit)}</title></rect>')
         out.append(f'<text class="v" x="{x+bw*0.35:.1f}" y="{y-5:.1f}" text-anchor="middle">{_fmt(v)}{E(unit)}</text>')
         out.append(f'<text class="l" x="{x+bw*0.35:.1f}" y="{top+ph+18}" text-anchor="middle">{E(str(lab))}</text>')
-    ly = Y(limit)
+    ly = Y(limit); lw = _tw(limit_label)
     out.append(f'<line x1="{left}" y1="{ly:.1f}" x2="{w-10}" y2="{ly:.1f}" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="6 4"/>')
-    out.append(f'<text class="s" x="{w-12}" y="{ly-5:.1f}" text-anchor="end" style="fill:#dc2626">{E(limit_label)}</text>')
+    out.append(f'<line x1="{w-lw-44:.1f}" y1="38" x2="{w-lw-18:.1f}" y2="38" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="6 4"/>')
+    out.append(f'<text class="s" x="{w-12}" y="42" text-anchor="end" style="fill:#dc2626">{E(limit_label)}</text>')
     desc = f'{title}: ' + ', '.join(f'{l} {_fmt(v)}{unit}' for l, v in zip(labels, values)) + f'; {limit_label}'
     return _wrap(w, h, title, ''.join(out), source, desc)
 
@@ -121,6 +126,22 @@ def heatmap(title, rlabels, clabels, grid, rtitle='', ctitle='', fmt='{:.2f}', s
     desc = f'{title}: ' + '; '.join(f'{rtitle} {rl}: ' + ', '.join(fmt.format(x) for x in grid[i]) for i, rl in enumerate(rlabels))
     return _wrap(w, h, title, ''.join(out), source, desc)
 
+
+def stacked_flow(title, labels, values, source=None, w=720, colors=None):
+    """100% bar whose legend wraps onto as many lines as the label lengths need."""
+    tot = sum(values) or 1; x = 12; pw = w - 24; out = []; lx, ly = 12, 94
+    for i, (lab, v) in enumerate(zip(labels, values)):
+        ww = pw * v / tot; c = (colors or PAL)[i % len(colors or PAL)]
+        if v: out.append(f'<rect x="{x:.1f}" y="42" width="{ww:.1f}" height="30" fill="{c}"><title>{E(str(lab))}: {_fmt(v)} ({v/tot:.0%})</title></rect>')
+        if ww > 60: out.append(f'<text class="v" x="{x+ww/2:.1f}" y="62" text-anchor="middle" style="fill:#fff">{_fmt(v)} · {v/tot:.0%}</text>')
+        x += ww
+        t = f'{lab} — {_fmt(v)}'; tw = _tw(t) + 34
+        if lx + tw > w - 12 and lx > 12: lx, ly = 12, ly + 20
+        out.append(f'<rect x="{lx}" y="{ly-10}" width="12" height="12" rx="2" fill="{c}"/><text class="s" x="{lx+16}" y="{ly}">{E(t)}</text>')
+        lx += tw
+    h = ly + 32
+    desc = f'{title}: ' + ', '.join(f'{l} {_fmt(v)}' for l, v in zip(labels, values))
+    return _wrap(w, h, title, ''.join(out), source, desc)
 
 def out(name, svg):
     S.save(os.path.join(HERE, name), svg)
